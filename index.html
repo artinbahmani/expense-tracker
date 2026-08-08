@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Expense Tracker</title>
+  <meta name="description" content="A fully local personal expense tracker with charts, budgets and multi-currency support. All data stays in your browser.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="wrap">
+
+    <header class="app-header">
+      <div class="brand">
+        <svg class="logo" viewBox="0 0 32 32" width="30" height="30" aria-hidden="true">
+          <circle cx="16" cy="16" r="12" fill="none" stroke="#2c2c2a" stroke-width="6"></circle>
+          <circle cx="16" cy="16" r="12" fill="none" stroke="#f5c243" stroke-width="6"
+                  stroke-dasharray="34 75" stroke-dashoffset="18.8" stroke-linecap="round"></circle>
+          <circle cx="16" cy="16" r="12" fill="none" stroke="#3987e5" stroke-width="6"
+                  stroke-dasharray="18 91" stroke-dashoffset="-16" stroke-linecap="round"></circle>
+        </svg>
+        <div class="brand-text">
+          <h1>Expense Tracker</h1>
+          <p class="tagline">Every dirham, dollar and cent, in one clean view.</p>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <label class="ctl">
+          <span class="ctl-label">Currency</span>
+          <select id="currencySelect" aria-label="Currency"></select>
+        </label>
+        <div class="data-menu">
+          <button id="dataMenuBtn" class="btn ghost" aria-haspopup="true" aria-expanded="false">Data ▾</button>
+          <div id="dataMenuPanel" class="menu-panel" hidden>
+            <button id="exportBtn" class="menu-item" type="button">Export JSON backup</button>
+            <button id="importBtn" class="menu-item" type="button">Import JSON backup</button>
+            <button id="sampleBtn" class="menu-item" type="button">Load sample data</button>
+            <button id="clearBtn" class="menu-item danger" type="button">Clear all data</button>
+            <input type="file" id="importFile" accept="application/json,.json" hidden>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="month-bar">
+      <button id="prevMonth" class="nav-btn" aria-label="Previous month">‹</button>
+      <input type="month" id="monthInput" aria-label="Selected month">
+      <button id="nextMonth" class="nav-btn" aria-label="Next month">›</button>
+      <button id="todayBtn" class="btn ghost small">This month</button>
+      <span id="monthReadout" class="month-readout"></span>
+    </div>
+
+    <section class="tiles" aria-label="Monthly summary">
+      <div class="tile">
+        <div class="tile-top"><span class="tile-label">Income</span><span class="badge up">▲</span></div>
+        <div class="tile-value up" id="tileIncome">0</div>
+        <div class="tile-sub" id="tileIncomeSub"></div>
+      </div>
+      <div class="tile">
+        <div class="tile-top"><span class="tile-label">Expenses</span><span class="badge down">▼</span></div>
+        <div class="tile-value down" id="tileExpense">0</div>
+        <div class="tile-sub" id="tileExpenseSub"></div>
+      </div>
+      <div class="tile">
+        <div class="tile-top"><span class="tile-label">Net balance</span><span class="badge" id="netBadge">=</span></div>
+        <div class="tile-value" id="tileNet">0</div>
+        <div class="tile-sub" id="tileNetSub"></div>
+      </div>
+      <div class="tile">
+        <div class="tile-top"><span class="tile-label">Savings rate</span><span class="badge" id="saveBadge">%</span></div>
+        <div class="tile-value" id="tileSave">0%</div>
+        <div class="tile-sub" id="tileSaveSub">of income kept</div>
+      </div>
+    </section>
+
+    <section class="charts">
+      <div class="card chart-card" id="donutCard">
+        <div class="card-head">
+          <h2>Spending by category</h2>
+          <span class="hint" id="donutHint"></span>
+        </div>
+        <div class="donut-body">
+          <div class="donut-figure">
+            <div id="donutWrap" class="donut-wrap"></div>
+            <div class="donut-center" id="donutCenter"></div>
+          </div>
+          <ul id="donutLegend" class="legend" aria-label="Category legend"></ul>
+        </div>
+      </div>
+
+      <div class="card chart-card" id="trendCard">
+        <div class="card-head">
+          <h2>Income vs expenses</h2>
+          <span class="hint">last 6 months</span>
+        </div>
+        <div id="trendWrap" class="trend-wrap"></div>
+        <ul class="legend inline" aria-label="Trend legend">
+          <li><span class="swatch" style="background:#0ca30c"></span>Income</li>
+          <li><span class="swatch" style="background:#d03b3b"></span>Expenses</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="card budgets-card">
+      <div class="card-head">
+        <h2>Monthly budgets</h2>
+        <span class="hint" id="budgetHint"></span>
+      </div>
+      <div id="budgetList" class="budget-list"></div>
+      <p class="micro">Set a limit per category. Bars turn amber near the limit and red when over, with a matching label.</p>
+    </section>
+
+    <div class="two-col">
+      <section class="card form-card">
+        <h2 id="formTitle">Add transaction</h2>
+        <form id="txForm" autocomplete="off" novalidate>
+          <div class="type-toggle" role="group" aria-label="Transaction type">
+            <button type="button" class="type-btn active" data-type="expense">Expense</button>
+            <button type="button" class="type-btn" data-type="income">Income</button>
+          </div>
+
+          <div class="field">
+            <label for="amountInput">Amount</label>
+            <div class="amount-wrap">
+              <span class="cur-prefix" id="curPrefix">$</span>
+              <input type="number" id="amountInput" step="0.01" min="0.01" inputmode="decimal" placeholder="0.00" required>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="categorySelect">Category</label>
+            <select id="categorySelect" required></select>
+          </div>
+
+          <div class="field">
+            <label for="dateInput">Date</label>
+            <input type="date" id="dateInput" required>
+          </div>
+
+          <div class="field">
+            <label for="noteInput">Note <span class="opt">(optional)</span></label>
+            <input type="text" id="noteInput" maxlength="80" placeholder="e.g. Weekly groceries">
+          </div>
+
+          <p class="form-error" id="formError" hidden></p>
+
+          <div class="form-actions">
+            <button type="submit" class="btn primary" id="submitBtn">Add transaction</button>
+            <button type="button" class="btn ghost" id="cancelEdit" hidden>Cancel</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="card list-card">
+        <div class="card-head list-head">
+          <h2>Transactions</h2>
+          <div class="list-filters">
+            <select id="categoryFilter" aria-label="Filter by category"></select>
+            <input type="search" id="searchInput" placeholder="Search notes..." aria-label="Search transactions">
+          </div>
+        </div>
+        <div id="txList" class="tx-list"></div>
+      </section>
+    </div>
+
+    <footer class="app-footer">
+      <p class="disclaimer">Figures are estimates only, for personal budgeting. This is not financial advice.</p>
+      <p class="privacy">All data lives in this browser via localStorage. Nothing is uploaded. Use Export to keep a backup.</p>
+    </footer>
+
+  </div>
+
+  <div id="tooltip" class="tooltip" role="status" hidden></div>
+  <div id="toast" class="toast" hidden></div>
+
+  <script src="logic.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
